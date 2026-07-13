@@ -2,9 +2,12 @@
 
 > **MDL-GBG: A Non-parametric and Interpretable Granular-Ball Generation Method for Clustering**
 
-MDL-GBG is a granular-ball generation framework that formulates local ball generation as a model selection problem under the Minimum Description Length principle. Instead of relying on handcrafted purity, density, overlap, or neighborhood thresholds, the method compares several local structural explanations by their description lengths and selects the one with the shortest coding cost.
+MDL-GBG is a granular-ball generation framework that formulates local ball generation as a model-selection problem under the Minimum Description Length (MDL) principle. Rather than relying on dataset-specific purity, density, overlap, or neighborhood thresholds, MDL-GBG compares explicit local structural models through their description lengths and selects the model with the lowest coding cost.
+
+The repository provides a compact reference implementation of MDL-GBG, an agglomerative-clustering interface, and a self-contained demo.
 
 ---
+
 ## Framework
 
 <p align="center">
@@ -15,15 +18,17 @@ MDL-GBG is a granular-ball generation framework that formulates local ball gener
   <em>Figure 1. Framework of MDL-GBG.</em>
 </p>
 
+---
+
 ## Overview
 
-Granular-ball computing represents data by adaptive local regions rather than isolated samples. This representation can reduce sample-level computation and improve robustness, but its effectiveness strongly depends on how granular balls are generated.
+Granular-ball computing represents data through adaptive local regions rather than isolated samples. This representation can reduce sample-level computation and provide a structured interface for downstream learning, but its effectiveness depends strongly on how the granular balls are generated.
 
-Many existing granular-ball generation methods rely on empirical rules, such as purity, compactness, density, overlap, radius variation, neighborhood relation, or recursive stopping conditions. These rules can be useful in specific settings, but they do not provide a unified criterion for deciding whether a local region should be retained, split, or partially refined.
+Existing granular-ball generation methods commonly rely on empirical criteria involving purity, compactness, density, overlap, radius variation, neighborhood relations, or recursive stopping rules. Although these criteria may be effective in particular settings, they do not provide a unified basis for deciding whether a local region should be retained, divided, or partially refined.
 
-MDL-GBG addresses this issue by introducing a coding-theoretic view of granular-ball generation. For each current granular ball, the method compares multiple candidate explanations under the Minimum Description Length principle. The selected model determines the local generation decision, making the generation process more transparent and interpretable.
+MDL-GBG addresses this problem by casting local granular-ball generation as model competition. For each current granular ball, several candidate structural models are evaluated under a common coding objective. The selected model determines the next local operation, making each generation decision traceable to an explicit description-length comparison.
 
-The resulting stable granular balls can be used as an upstream representation for downstream clustering algorithms, such as agglomerative clustering and KMeans++.
+The resulting stable granular balls can be used as an upstream representation for downstream clustering. The minimal implementation in this repository includes agglomerative clustering (AC); other ball-level clustering procedures, such as KMeans++, can be integrated in the same manner.
 
 ---
 
@@ -31,20 +36,20 @@ The resulting stable granular balls can be used as an upstream representation fo
 
 MDL-GBG follows a simple principle:
 
-> A local granular-ball structure should be accepted when it provides the shortest description of the samples covered by the current ball.
+> A local granular-ball structure is preferred when it provides the shortest description of the samples represented by the current ball.
 
-For each current granular ball, the method compares three local explanations:
+For each current granular ball, MDL-GBG compares three local models:
 
-1. **Single-ball model**  
-   The current local region is sufficiently compact and is retained as one stable granular ball.
+1. **Single-ball model (`M1`)**  
+   The current local region is adequately represented by one granular ball and is retained as a stable ball.
 
-2. **Two-ball model**  
-   The current local region contains two local centers and is better represented by two sub-balls.
+2. **Two-ball model (`M2`)**  
+   The current local region is better represented by two sub-balls and is divided accordingly.
 
-3. **Core-ball-plus-residual model**  
-   The main body of the current region remains coherent, but several peripheral samples are better treated as residuals rather than forcing the whole region into a large ball or splitting it unnecessarily.
+3. **Core-ball-plus-residual model (`M3`)**  
+   The main body of the current region remains compact, while a subset of peripheral samples is represented separately as residuals.
 
-The model with the shortest description length is selected. This process is repeated until all current balls are retained as stable balls or converted into stable core structures with residual samples.
+The model with the minimum description length is selected. The process continues until all active regions have been resolved into stable granular balls, after which the residual samples are reconsidered against the generated stable-ball structure.
 
 ---
 
@@ -52,45 +57,130 @@ The model with the shortest description length is selected. This process is repe
 
 ### 1. Data Normalization and Coarse Initialization
 
-The input data are first normalized into a comparable feature scale. A coarse initial set of granular balls is then generated by approximate farthest-point bisection. This initialization only provides starting regions for subsequent MDL-driven local refinement.
+Min-Max normalization is applied internally by default to place numerical features on a comparable scale. A coarse set of initial granular balls is then generated through deterministic farthest-point bisection. These initial balls only provide starting regions for the subsequent MDL-based local model competition.
 
 ### 2. Local MDL Model Competition
 
-For each current granular ball, MDL-GBG evaluates the description lengths of the single-ball model, the two-ball model, and the core-ball-plus-residual model. The selected model determines whether the current ball should be retained, split into two sub-balls, or refined into a compact core with peripheral residual samples.
+For each current granular ball, MDL-GBG evaluates the description lengths of `M1`, `M2`, and `M3`. The selected model determines whether the current ball is retained, divided into two sub-balls, or represented by a compact core together with residual samples.
 
 ### 3. Granular-Ball Regeneration
 
-If the two-ball model is selected, the current ball is regenerated into two sub-balls and both sub-balls are further evaluated. If the core-ball-plus-residual model is selected, the core ball is returned to the processing queue, while the peripheral samples are stored in a residual pool. If the single-ball model is selected, the current ball is retained as a stable granular ball.
+When `M2` is selected, both sub-balls are returned to the processing queue for further evaluation. When `M3` is selected, the core ball is returned to the queue and the separated samples are stored in a residual pool. When `M1` is selected, the current ball is retained as stable.
 
 ### 4. Residual Reassignment
 
-After all stable granular balls have been obtained, residual samples are re-evaluated. Each residual sample is assigned to the stable ball that yields the smallest increase in coding cost, provided that this attachment is more economical than keeping the sample in the residual background. This step reduces unnecessary fragmentation caused by temporarily peeled boundary samples.
+After the stable granular balls have been generated, each residual sample is evaluated against the current stable balls. The sample is attached to the ball that produces the smallest increase in coding cost when this increase is lower than the cost of retaining the sample in the residual background. Samples that do not satisfy this condition remain in the residual background.
 
 ### 5. Downstream Clustering
 
-The generated stable granular balls are used as an intermediate representation for clustering. If the number of stable balls is larger than the specified number of clusters, the stable-ball centers are clustered by a downstream backend such as agglomerative clustering or KMeans++. The resulting ball-level labels are then mapped back to the original samples.
+The stable granular balls form an intermediate representation for downstream clustering. In the included AC pipeline, the stable-ball centers are clustered when the number of generated balls exceeds the requested number of clusters, and the resulting ball-level labels are mapped back to the original samples.
+
+The number of clusters `K` is used only by the downstream clustering procedure and does not participate in granular-ball generation.
+
+---
+
+## Repository Structure
+
+```text
+MDL-GBG/
+├── Framework.png          # Framework figure
+├── mdl_gbg.py             # Core MDL-GBG implementation and AC interface
+├── demo.py                # Minimal runnable demo on Iris
+├── requirements.txt       # Runtime dependencies
+├── pyproject.toml         # Package configuration
+└── README.md
+```
+
+---
+
+## Run the Demo
+
+```bash
+python demo.py
+```
+
+The demo uses the Wine dataset bundled with scikit-learn and therefore does not require an internet connection. It reports ARI, ACC, and NMI for the MDL-GBG+AC pipeline.
+
+---
+
+## Basic Usage
+
+### Generate Stable Granular Balls
+
+```python
+from mdl_gbg import MDLGBG
+
+model = MDLGBG(scale_data=True)
+ball_labels = model.fit_predict(X)
+stable_balls = model.get_stable_balls()
+
+print(f"Number of stable balls: {len(stable_balls)}")
+```
+
+By default, Min-Max normalization is performed inside `MDLGBG`. When the input has already been normalized, disable internal scaling:
+
+```python
+model = MDLGBG(scale_data=False).fit(X_scaled)
+```
+
+### MDL-GBG with Agglomerative Clustering
+
+```python
+from mdl_gbg import cluster_with_ac
+
+labels = cluster_with_ac(
+    X,
+    K=n_clusters,
+    scale_data=True,
+)
+```
+
+### Clustering Accuracy
+
+```python
+from mdl_gbg import clustering_accuracy
+
+acc = clustering_accuracy(y_true, labels)
+```
+
+The accuracy implementation supports both numerical and string-valued class labels.
 
 ---
 
 ## Key Features
 
 - **MDL-based granular-ball generation**  
-  Local generation decisions are made by comparing description lengths rather than handcrafted quality thresholds.
+  Local generation decisions are determined by description-length comparison rather than dataset-specific quality thresholds.
 
 - **Unified local model competition**  
-  Ball retention, binary splitting, and residual peeling are handled within the same coding-theoretic framework.
+  Ball retention, binary division, and core-residual modeling are evaluated under the same coding objective.
 
 - **Core-ball-plus-residual modeling**  
-  Peripheral samples can be temporarily separated from a coherent core region, avoiding unnecessary radius inflation or over-splitting.
+  Peripheral samples can be separated from a compact local body without forcing the entire region into a larger ball or an unnecessary binary division.
 
 - **Residual reassignment**  
-  Peeled residual samples are re-evaluated after stable balls are formed, reducing fragmentation in the final representation.
+  Residual samples are reconsidered after the stable-ball structure has been formed, allowing their final placement to be determined in relation to the generated representation.
 
 - **Decision-level interpretability**  
-  Each local regeneration step can be interpreted as a coding trade-off among explicit structural hypotheses.
+  Each local operation follows from a comparison among explicit structural hypotheses and their coding costs.
 
 - **Non-parametric generation process**  
-  MDL-GBG does not require dataset-specific purity thresholds, density cutoffs, overlap thresholds, or neighborhood parameters during granular-ball generation.
+  The default generation procedure does not require dataset-specific purity thresholds, density cutoffs, overlap thresholds, neighborhood sizes, or a user-specified number of granular balls.
+
+- **Deterministic implementation**  
+  For a fixed input matrix and fixed settings, the reference implementation does not rely on random initialization.
+
+---
+
+## Reproducibility Notes
+
+- Min-Max normalization is performed internally by default through `scale_data=True`.
+- Do not normalize the data externally and also retain `scale_data=True`; use one preprocessing path only.
+- The default implementation evaluates all admissible split positions and residual sizes.
+- The granular-ball center is the arithmetic mean of its member samples.
+- The granular-ball radius is the maximum Euclidean distance from a member sample to the ball center.
+- The default shell-radius factor used by `M3` is `2.0`.
+- Class labels are used only for external evaluation and for determining `K` in supervised benchmarking of the downstream clustering procedure; they are not used by MDL-GBG during ball generation.
 
 ---
 
@@ -98,24 +188,18 @@ The generated stable granular balls are used as an intermediate representation f
 
 ```bibtex
 @article{xian2026mdlgbg,
-  title={MDL-GBG: A Non-parametric and Interpretable Granular-Ball Generation Method for Clustering},
-  author={Xian, Zeqiang and Liu, Caihui and Zhang, Yong and Qiu, Wenjing and Miao, Duoqian and Pedrycz, Witold},
-  journal={arXiv preprint arXiv:2605.08759},
-  year={2026}
+  title   = {MDL-GBG: A Non-parametric and Interpretable Granular-Ball Generation Method for Clustering},
+  author  = {Xian, Zeqiang and Liu, Caihui and Zhang, Yong and Qiu, Wenjing and Miao, Duoqian and Pedrycz, Witold},
+  journal = {arXiv preprint arXiv:2605.08759},
+  year    = {2026}
 }
 ```
 
 ---
 
-## License
-
-This repository is released for academic research. The license information will be updated after publication.
-
----
-
 ## Related MDL Granular-Ball Works
 
-MDL-GBG is developed as part of an ongoing line of research on **MDL-based granular-ball learning**. Related works include:
+MDL-GBG is part of an ongoing line of research on MDL-based granular-ball learning.
 
 1. **MDL-GBTRSC: Minimum Description Length based Granular-Ball Tree Regularization for Spectral Clustering**  
    Zeqiang Xian, Caihui Liu, Yong Zhang, Wenjing Qiu  
@@ -125,7 +209,7 @@ MDL-GBG is developed as part of an ongoing line of research on **MDL-based granu
    Zeqiang Xian, Caihui Liu, Yong Zhang, Wenjing Qiu, Duoqian Miao, Witold Pedrycz  
    <https://doi.org/10.48550/arXiv.2605.11406>
 
-We warmly welcome researchers interested in interpretable, non-parametric, and MDL-based granular-ball learning to follow this research direction and discuss related ideas.
+Researchers interested in interpretable, non-parametric, and MDL-based granular-ball learning are welcome to follow the project and discuss related ideas.
 
 ---
 
