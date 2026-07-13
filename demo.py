@@ -1,27 +1,15 @@
 """Minimal runnable demo for MDL-GBG + agglomerative clustering."""
 
 import numpy as np
-from sklearn.datasets import load_iris
+from sklearn.datasets import load_wine
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score
-from ucimlrepo import fetch_ucirepo
 
 from mdl_gbg import cluster_with_ac, clustering_accuracy
 
 
 def main() -> None:
-    # X, y = load_iris(return_X_y=True)
-
-    ucirepo = fetch_ucirepo(id=891)
-    print(f"Dataset Name: {ucirepo.metadata.name}")
-    X = np.array(ucirepo.data.features)
-    # X = X[:, 1:-1]
-    # ucirepo.data.targets = np.array(ucirepo.data.targets).ravel()
-    print(X)
-    print(ucirepo.data.features.shape)
-    print(len(np.unique(ucirepo.data.targets)))
-    print(ucirepo.data.targets.shape)   # for numpy arrays
-
-    y = ucirepo.data.targets.iloc[:, 0]  # Convert labels to numbers
+    X, y = load_wine(return_X_y=True)
+    
     n_clusters = len(np.unique(y))
     labels = cluster_with_ac(X, K=n_clusters)
 
