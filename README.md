@@ -147,31 +147,6 @@ The accuracy implementation supports both numerical and string-valued class labe
 
 ---
 
-## Key Features
-
-- **MDL-based granular-ball generation**  
-  Local generation decisions are determined by description-length comparison rather than dataset-specific quality thresholds.
-
-- **Unified local model competition**  
-  Ball retention, binary division, and core-residual modeling are evaluated under the same coding objective.
-
-- **Core-ball-plus-residual modeling**  
-  Peripheral samples can be separated from a compact local body without forcing the entire region into a larger ball or an unnecessary binary division.
-
-- **Residual reassignment**  
-  Residual samples are reconsidered after the stable-ball structure has been formed, allowing their final placement to be determined in relation to the generated representation.
-
-- **Decision-level interpretability**  
-  Each local operation follows from a comparison among explicit structural hypotheses and their coding costs.
-
-- **Non-parametric generation process**  
-  The default generation procedure does not require dataset-specific purity thresholds, density cutoffs, overlap thresholds, neighborhood sizes, or a user-specified number of granular balls.
-
-- **Deterministic implementation**  
-  For a fixed input matrix and fixed settings, the reference implementation does not rely on random initialization.
-
----
-
 ## Reproducibility Notes
 
 - Min-Max normalization is performed internally by default through `scale_data=True`.
