@@ -210,7 +210,7 @@ class MDLGBG:
         while len(balls) < target_k:
             idx = int(np.argmax([self._single_ball_length(b) for b in balls]))
             parent = balls.pop(idx)
-            if len(parent) < max(self._n_min(parent) * 2, 6):
+            if len(parent) < self._n_min(parent) * 2:
                 balls.append(parent)
                 break
             left, right = self._split_farthest(parent)
