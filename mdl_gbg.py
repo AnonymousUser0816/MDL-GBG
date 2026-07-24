@@ -91,9 +91,6 @@ class MDLGBG:
         self.assignments_: Optional[np.ndarray] = None
         self.background_log_volume_: float = 0.0
 
-    # ------------------------------------------------------------------
-    # Public API
-    # ------------------------------------------------------------------
     def fit(self, X: np.ndarray) -> "MDLGBG":
         X = np.asarray(X, dtype=float)
         if X.ndim != 2:
@@ -206,9 +203,6 @@ class MDLGBG:
             return [self.scaler_.inverse_transform(ball) for ball in balls]
         return balls
 
-    # ------------------------------------------------------------------
-    # Initialization
-    # ------------------------------------------------------------------
     def _initialize_balls(self, X: np.ndarray) -> List[np.ndarray]:
         balls = [np.asarray(X, dtype=float)]
         target_k = max(1, int(math.sqrt(len(X))))
@@ -226,9 +220,6 @@ class MDLGBG:
             balls.extend([left, right])
         return balls
 
-    # ------------------------------------------------------------------
-    # MDL local evaluation
-    # ------------------------------------------------------------------
     def _evaluate_ball(self, ball: Ball) -> Dict:
         X = ball.data
         n, d = X.shape
@@ -401,9 +392,6 @@ class MDLGBG:
         log_shell_volume = log_v_outer + math.log1p(-diff)
         return float(log_shell_volume)
 
-    # ------------------------------------------------------------------
-    # Residual post-processing
-    # ------------------------------------------------------------------
     def _postprocess_residuals(self) -> None:
         if not self.residual_pool_:
             return
@@ -475,9 +463,6 @@ class MDLGBG:
     def _background_cost_for_point(self, x: np.ndarray) -> float:
         return float(self.background_log_volume_)
 
-    # ------------------------------------------------------------------
-    # Candidate generation and geometry
-    # ------------------------------------------------------------------
     def _split_farthest(self, data: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         n = len(data)
         if n < 2:
@@ -563,9 +548,6 @@ class MDLGBG:
             labels[start:stop] = np.argmin(dist2, axis=1)
         return labels
 
-    # ------------------------------------------------------------------
-    # Sufficient statistics and code-length helpers
-    # ------------------------------------------------------------------
     @staticmethod
     def _sum_and_sumsq(Y: np.ndarray) -> Tuple[np.ndarray, float]:
         return Y.sum(axis=0), float(np.einsum("ij,ij->", Y, Y))
@@ -637,9 +619,6 @@ class MDLGBG:
         return sorted(set(selected))
 
 
-# ----------------------------------------------------------------------
-# Convenience helpers for integration with existing GBC-style code
-# ----------------------------------------------------------------------
 def generate_granular_balls(X: np.ndarray, **kwargs) -> List[np.ndarray]:
     """Generate and return the final stable granular balls."""
     model = MDLGBG(**kwargs).fit(X)
