@@ -162,11 +162,15 @@ The accuracy implementation supports both numerical and string-valued class labe
 ## Citation
 
 ```bibtex
-@article{xian2026mdlgbg,
+@article{xian2027mdlgbg,
   title   = {MDL-GBG: A Non-parametric and Interpretable Granular-Ball Generation Method for Clustering},
-  author  = {Xian, Zeqiang and Liu, Caihui and Zhang, Yong and Qiu, Wenjing and Miao, Duoqian and Pedrycz, Witold},
-  journal = {arXiv preprint arXiv:2605.08759},
-  year    = {2026}
+  author  = {Zeqiang Xian and Caihui Liu and Yong Zhang and Wenjing Qiu and Duoqian Miao and Witold Pedrycz},
+  journal = {Pattern Recognition},
+  year    = {2027},
+  volume  = {185},
+  pages   = {115430},
+  issn    = {0031-3203},
+  doi     = {https://doi.org/10.1016/j.patcog.2026.115430}
 }
 ```
 
