@@ -46,7 +46,7 @@ For each current granular ball, MDL-GBG compares three local models:
 2. **Two-ball model (`M2`)**  
    The current local region is better represented by two sub-balls and is divided accordingly.
 
-3. **Core-ball-plus-residual model (`M3`)**  
+3. **Core-ball-residual model (`M3`)**  
    The main body of the current region remains compact, while a subset of peripheral samples is represented separately as residuals.
 
 The model with the minimum description length is selected. The process continues until all active regions have been resolved into stable granular balls, after which the residual samples are reconsidered against the generated stable-ball structure.
